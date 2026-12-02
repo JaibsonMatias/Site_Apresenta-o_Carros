@@ -1,0 +1,31 @@
+name: Quality
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+      - name: Validate files
+        run: |
+          test -s README.md
+          git diff --check
+          python3 - <<'PY'
+          from pathlib import Path
+          extensions = {'.html', '.css', '.js'}
+          files = [p for p in Path('.').rglob('*') if p.is_file() and '.git' not in p.parts and p.suffix in extensions]
+          if not files:
+              raise SystemExit('Nenhum arquivo web encontrado')
+          for path in files:
+              if not path.read_text(encoding='utf-8', errors='ignore').strip():
+                  raise SystemExit(f'Arquivo vazio: {path}')
+          print(f'{len(files)} arquivos web validados')
